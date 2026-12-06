@@ -1,7 +1,6 @@
+mod weather;
 
-use rig::prelude::*;
-use rig::providers::ollama::{self, Ollama, OllamaConfig};
-use rig::rig_reqwest::reqwest::Client;
+use rig::providers::ollama::OllamaConfig;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -13,14 +12,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Select model
     let model = client.completion("qwen4:35b-a3b");
 
-    // Create agent
+    // Create agent with weather tool
     let agent = rig::agent::AgentBuilder::new(model)
-        .preamble("You are a helpful AI assistant.")
+        .preamble(
+            "You are a helpful AI assistant.
+
+            You can retrieve live weather information using
+            the get_weather tool.
+
+            When the user asks about current weather,
+            always call get_weather.
+
+            Never invent weather information.
+            Present the retrieved information clearly."
+        )
+        .tool(weather::GetWeather)
+        .default_max_turns(5)
         .build();
 
     // Send prompt
     let response = agent
-        .prompt("Explain Rust ownership in simple terms.")
+        .prompt("What is the current weather in Vienna?")
         .await?;
 
     println!("{}", response);
